@@ -1,0 +1,53 @@
+workflow_id: loan_approval
+name: Loan Approval Workflow
+description: Evaluates loan applications based on credit score, income, and loan amount
+
+stages:
+  - validate_input
+  - external_credit_check
+  - evaluate_rules
+  - make_decision
+
+rules:
+  - id: R1
+    name: Minimum Credit Score
+    field: credit_score
+    operator: less_than
+    value: 600
+    action: reject
+    message: Credit score is below the minimum threshold of 600
+
+  - id: R2
+    name: High Loan Amount Review
+    field: loan_amount
+    operator: greater_than
+    value: 500000
+    action: manual_review
+    message: Loan amount exceeds 500000, requires manual review
+
+  - id: R3
+    name: Minimum Income Check
+    field: annual_income
+    operator: less_than
+    value: 300000
+    action: reject
+    message: Annual income is below the minimum requirement of 300000
+
+  - id: R4
+    name: Debt-to-Income Ratio
+    field: existing_debt
+    operator: greater_than_percent_of
+    compare_field: annual_income
+    threshold_percent: 50
+    action: manual_review
+    message: Existing debt exceeds 50% of annual income
+
+retry:
+  max_attempts: 3
+  backoff_seconds: 2
+
+external_dependencies:
+  - name: credit_bureau
+    type: credit_check
+    timeout_seconds: 5
+    simulate_failure_rate: 0.2

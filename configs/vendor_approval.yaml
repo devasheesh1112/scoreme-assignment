@@ -1,0 +1,44 @@
+workflow_id: vendor_approval
+name: Vendor Approval Workflow
+description: Evaluates vendor onboarding requests based on compliance, financials, and risk
+
+stages:
+  - validate_input
+  - external_compliance_check
+  - evaluate_rules
+  - make_decision
+
+rules:
+  - id: R1
+    name: GST Registration Required
+    field: gst_registered
+    operator: equals
+    value: false
+    action: reject
+    message: Vendor must be GST registered
+
+  - id: R2
+    name: High Risk Category
+    field: risk_score
+    operator: greater_than
+    value: 80
+    action: manual_review
+    message: Vendor risk score is too high, manual review required
+
+  - id: R3
+    name: Minimum Years in Business
+    field: years_in_business
+    operator: less_than
+    value: 2
+    action: reject
+    message: Vendor must have been in business for at least 2 years
+
+retry:
+  max_attempts: 3
+  backoff_seconds: 2
+
+external_dependencies:
+  - name: compliance_service
+    type: compliance_check
+    timeout_seconds: 5
+    simulate_failure_rate: 0.15
